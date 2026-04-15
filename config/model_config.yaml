@@ -1,0 +1,10 @@
+embedding_models:
+
+  nomic-embed-text: "nomic-embed-text-v2-moe:latest"
+
+  EMBEDDING_BGE_M3 : "os.environ/EMBEDDING_BGE_M3"
+
+
+reranking_model:
+
+  BGE_RERANKER_V2_M3 : "os.environ/BGE_RERANKER_V2_M3"

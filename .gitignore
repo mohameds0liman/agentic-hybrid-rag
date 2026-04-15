@@ -1,0 +1,11 @@
+# Python cache and virtual environments
+__pycache__/
+*.pyc
+env/
+
+
+# Data folders (cache/outputs)
+Data/
+Notebooks/
+# API keys and secrets
+.env

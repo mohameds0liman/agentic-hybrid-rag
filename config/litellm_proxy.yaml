@@ -1,0 +1,121 @@
+model_list:
+  # LB For chat-primary First
+  - model_name: chat-primary
+    litellm_params:
+      model: ollama/ministral-3:14b-cloud
+      api_base: http://localhost:11434
+      rpm: 20
+  - model_name: chat-primary
+    litellm_params:
+      model: ollama/mistralai/mistral-small-3.1-24b-instruct:free
+      api_base: http://localhost:11434
+      rpm: 20
+  - model_name: chat-primary
+    litellm_params:
+      model: ollama/mistralai/mistral-small-3.1-24b-instruct:free
+      api_base: http://localhost:11434
+      rpm: 20
+
+
+  # Safer models as fallback For The LB Models if they all Fail
+  - model_name: chat-safe
+    litellm_params:
+      # OpenAI-compatible via OpenRouter
+      model: openrouter/mistralai/mistral-small-3.1-24b-instruct
+      api_base: https://openrouter.ai/api/v1
+      api_key: "os.environ/OPENROUTER_API_KEY"
+      rpm: 20
+
+
+  # Larger-context backup as fallback models
+  - model_name: chat-long
+    litellm_params:
+      # Replace with any larger-context option you actually have
+      model: groq/llama-3.1-8b-instant
+      api_base: https://api.groq.com/openai/v1
+      api_key: "os.environ/GROQ_API_KEY"
+      rpm: 20
+
+  ## Embedding model for Caching and semantic search in redis cach
+  - model_name: nomic-embedding
+    litellm_params:
+      model: "ollama/nomic-embed-text-v2-moe:latest"
+      api_base: http://localhost:11434
+      rpm: 20
+
+# ROUTER strategy
+router_settings:
+  routing_strategy: least-busy     # or simple-shuffle / latency-based-routing / usage-based-routing
+  num_retries: 2
+  timeout: 3000                    # 3 sec timeout = detect slow local models
+  allowed_fails: 2                 # allowed_fails: number of failures before marking unhealthy.
+  cooldown_time: 5                 # seconds
+  max_fallbacks: 2
+
+  # FALLBACKS: ordered + error-specific
+  # Default fallbacks (catch-all after retries)
+  default_fallbacks: ["chat-safe", "chat-long"]
+
+  # Fallback if content policy violations occur
+  content_policy_fallbacks:
+    - { "chat-primary": ["chat-safe"] }
+
+  # Fallback if context window exceeded
+  context_window_fallbacks:
+    - { "chat-primary": ["chat-long", "chat-safe"] }
+
+
+
+
+# LB tries all deployments under the alias (retries, timeouts, cooldowns) -> if still failing:
+#    if ContentPolicyViolation -> use content_policy_fallbacks for that alias (if defined)
+#    elif ContextWindowExceeded -> use context_window_fallbacks for that alias (if defined)
+#    else -> use default_fallbacks
+
+litellm_settings:
+  # Langfuse Montoring 
+  drop_params: true
+  success_callback: ["langfuse_otel"]  # ["langfuse"] in the Older Version
+  failure_callback: ["langfuse_otel"]
+  redact_user_api_key_info: true
+
+  # Optional: turn off prompt/response body logging if you need privacy
+  # turn_off_message_logging: true
+
+  # CACHING (Redis Semantic)
+  # Requires Redis Stack (RediSearch) + python package `redisvl`
+  cache: true
+  cache_params:
+    type: "redis-semantic"
+    redis_url: "os.environ/REDIS_URL"
+    ttl: 3600
+    similarity_threshold: 0.85
+    # Use Ollama embeddings (same provider style as your model list)
+    redis_semantic_cache_embedding_model: "ollama/nomic-embed-text-v2-moe:latest"
+    # Optional: custom index name
+    # redis_semantic_cache_index_name: "litellm_semantic_cache_index"
+
+# Server/general (auth keys, etc.)
+general_settings:
+  # master_key: "master_key_test"   # enable if you want proxy auth
+  # enable_streaming: true       # enables server-side streaming for responses
+  # telemetry: true              # enables LiteLLM built-in telemetry/logging flags (optional)
+
+# (Optional) centralize env values here (non-secrets). Secrets should stay in real env vars.
+environment_variables:
+  # LANGFUSE_PUBLIC_KEY, LANGFUSE_SECRET_KEY must be set in your .env/os env
+  # Example:
+  # LANGFUSE_BASE_URL: "https://us.cloud.langfuse.com"   # or EU: https://cloud.langfuse.com
+
+  #  LOCAL SERVICE URLS
+  # Self-hosted Langfuse default (change if you run on a different host/port)
+  LANGFUSE_HOST: "os.environ/LANGFUSE_HOST"
+  LANGFUSE_PUBLIC_KEY: "os.environ/LANGFUSE_PUBLIC_KEY"
+  LANGFUSE_SECRET_KEY: "os.environ/LANGFUSE_SECRET_KEY"
+
+  # If you also call local Ollama deployments elsewhere in your config,
+  # this is the default Ollama base (no /v1). Keep for reference:
+  OLLAMA_BASE_URL: "http://localhost:11434"
+
+  # Redis connection URL (duplicate here if you prefer env-style injection)
+  #REDIS_URL: "redis://localhost:6379"
