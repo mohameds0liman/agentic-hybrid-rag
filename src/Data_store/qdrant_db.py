@@ -1,5 +1,5 @@
 from fastapi import HTTPException
-from qdrant_client import QdrantClient
+from qdrant_client import QdrantClient , models
 from qdrant_client.models import (
     Distance  , PointStruct, VectorParams,
     FilterSelector , Filter ,FieldCondition ,MatchValue , Range , PointIdsList)
@@ -85,44 +85,80 @@ class Qdrant_Store:
             raise HTTPException(status_code=500 ,detail=f"{e}")
         
 
-    def Scroll_Collection(self, collection_name: str, limit: int = 0, with_vectors: bool = False):
+    def scroll_collection(self, collection_name: str , source_basename: str="", limit: int = 0, with_vectors: bool = False):
         try:
             if not self.client.collection_exists(collection_name):
                 raise HTTPException(status_code=404 ,detail=f"The Collection With The name<{collection_name}> Not Found! ")
-
-            points = []
-            if limit and limit > 0:
-                batch, _ = self.client.scroll(
-                    collection_name=collection_name,
-                    limit=limit,
-                    with_payload=True,
-                    with_vectors=with_vectors
-                )
-                points = batch
-            else:
-                next_offset = None
-                while True:
-                    batch, next_offset = self.client.scroll(
+            if source_basename:
+                points = []
+                if limit and limit > 0:
+                    batch, _ = self.client.scroll(
                         collection_name=collection_name,
-                        limit=200,
-                        offset=next_offset,
+                        limit=limit,
+                        with_payload=True,
+                        with_vectors=with_vectors,
+                        scroll_filter=models.Filter(must=[models.FieldCondition(key="source_basename",match=models.MatchValue(value=source_basename),),])
+                    )
+                    points = batch
+                else:
+                    next_offset = None
+                    while True:
+                        batch, next_offset = self.client.scroll(
+                            collection_name=collection_name,
+                            limit=200,
+                            offset=next_offset, 
+                            with_payload=True,
+                            with_vectors=with_vectors,
+                            scroll_filter=models.Filter(must=[models.FieldCondition(key="source_basename",match=models.MatchValue(value=source_basename),),])
+                        )
+                        points.extend(batch)
+                        if next_offset is None or len(batch) == 0:
+                            break
+
+                rows = []
+                for p in points:
+                    row = {
+                        "id": p.id,
+                        "payload": p.payload
+                    }
+                    if with_vectors:
+                        row["vector"] = p.vector
+                    rows.append(row)
+                return rows
+            else:
+                points = []
+                if limit and limit > 0:
+                    batch, _ = self.client.scroll(
+                        collection_name=collection_name,
+                        limit=limit,
                         with_payload=True,
                         with_vectors=with_vectors
                     )
-                    points.extend(batch)
-                    if next_offset is None or len(batch) == 0:
-                        break
+                    points = batch
+                else:
+                    next_offset = None
+                    while True:
+                        batch, next_offset = self.client.scroll(
+                            collection_name=collection_name,
+                            limit=200,
+                            offset=next_offset,
+                            with_payload=True,
+                            with_vectors=with_vectors
+                        )
+                        points.extend(batch)
+                        if next_offset is None or len(batch) == 0:
+                            break
 
-            rows = []
-            for p in points:
-                row = {
-                    "id": p.id,
-                    "payload": p.payload
-                }
-                if with_vectors:
-                    row["vector"] = p.vector
-                rows.append(row)
-            return rows
+                rows = []
+                for p in points:
+                    row = {
+                        "id": p.id,
+                        "payload": p.payload
+                    }
+                    if with_vectors:
+                        row["vector"] = p.vector
+                    rows.append(row)
+                return rows
         except Exception as e:
             raise HTTPException(status_code=500 ,detail=f"{e}")
 
@@ -146,8 +182,8 @@ class Qdrant_Store:
     
 
     
-    def Preview_Collection(self, collection_name: str, limit: int = 0):
-        rows = self.Scroll_Collection(collection_name=collection_name, limit=limit, with_vectors=False)
+    def preview_collection(self, collection_name: str, limit: int = 0):
+        rows = self.scroll_collection(collection_name=collection_name, limit=limit, with_vectors=False)
 
         return [
             {
@@ -162,3 +198,18 @@ class Qdrant_Store:
             for row in rows
         ]
             
+    def preview_source(self, collection_name: str , source_basename:str, limit: int = 0 , ):
+            rows = self.scroll_collection(collection_name=collection_name ,source_basename=source_basename , limit=limit, with_vectors=False)
+
+            return [
+                {
+                    "chunk_id": row["id"],
+                    "text": row["payload"].get("page_content"),
+                    "source": row["payload"].get("source"),
+                    "source_basename": row["payload"].get("source_basename"),
+                    "heading": row["payload"].get("heading"),
+                    "start_page": row["payload"].get("start_page"),
+                    "end_page": row["payload"].get("end_page"),
+                }
+                for row in rows
+            ]

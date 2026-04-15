@@ -37,7 +37,7 @@ def Base_retriever(query:str ,top_k:int=10 ,collection_name: str ="base"):
 
     
 @retriver_router.post(path="/Ranked_Chunks")
-async def ranked_retrieval(query:str,collection_name:str,top_k:int=10,top_rank:int=3):
+async def ranked_retrieval(query:str,collection_name:str="base",top_k:int=10,top_rank:int=3):
     try:
         retriever=retrieval()
         retrieved_chunks=retriever.retrieve_chunks(query,top_k , collection_name=collection_name)

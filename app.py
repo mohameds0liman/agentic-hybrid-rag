@@ -4,8 +4,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel ,Field 
 import os
 from src.API.Ingestion import doc_router
-from src.API.retrieval import retriver_router 
-from services.Data_Sources.ingest import data_source_router
+from src.API.retrieval import retriver_router
 
 
 
@@ -17,7 +16,7 @@ from services.Data_Sources.ingest import data_source_router
 
 def creat_app() ->FastAPI:
 
-    app=FastAPI(title="Chat Bot API" , version='1.0.0')
+    app=FastAPI(title="SSA" , version='1.0.0')
 
     app.include_router(router=doc_router , prefix="/Data_Store")
     app.include_router(router=retriver_router , prefix="/Querying")

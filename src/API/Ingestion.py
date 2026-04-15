@@ -20,9 +20,7 @@ doc_router=APIRouter(tags=["PDF"])
 def ingest_pdf(
     file:UploadFile=File(...,description="UpLoad You PDF") ,
     batch_size:int=4 ,
-    collection_name:str="",
-    # intensity:str="",
-    # selected_models:list[str] | None=None
+    collection_name:str="base",
 ):
     
     file=[file]
@@ -59,11 +57,7 @@ def ingest_pdf(
             try:
                 collection_name = collection_name
                 qdrant_db=Qdrant_Store()
-                vector_dim = len(chunk_vectors[0]) if len(chunk_vectors) > 0 else 0
-                if vector_dim == 0:
-                    raise HTTPException(status_code=500, detail="No vectors generated for chunks")
-                qdrant_db.Creat_Collection(collection=collection_name, dim=vector_dim)
-                qdrant_db.Creat_Collection(collection="preview_"+collection_name, dim=vector_dim)
+                qdrant_db.Creat_Collection(collection=collection_name)
             except Exception as e:
                 raise HTTPException(status_code=500, detail=f"Qdrant Create Collections failed: {e}")
             
@@ -73,19 +67,13 @@ def ingest_pdf(
                     ids=chunk_ids,
                     vectors=chunk_vectors,
                     payloads=chunk_payloads,
-                    collection_name="preview_"+collection_name
+                    collection_name=collection_name
                 )
             except Exception as e:
                 raise HTTPException(status_code=500, detail=f"Qdrant Chunks Upsertion failed: {e}")
             
             try:
-                preview=qdrant_db.Preview_Collection(collection_name="preview_"+collection_name)
-            except Exception as e:
-                raise HTTPException(status_code=500, detail=f"Closing The File failed: {e}")
-            
-            try:
                 f.file.close()
-                return preview
             except Exception as e:
                 raise HTTPException(status_code=500, detail=f"Closing The File failed: {e}")
         except Exception as e:
@@ -113,26 +101,21 @@ def Delete_Source(collection_name:str,source_name:str):
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Source Deletion Faild {e}")
 ############################################################################################    
-@doc_router.delete(path="/preview/delete_by_page")
-def Delete_Page(collection_name:str,source_name:str):
-    pass
-
-
-
-
 
 @doc_router.get(path="/preview/collection")
-def preview_collection(collection_name:str):
-    pass
+def preview_collection(collection_name:str , limit:int=20):
+    qdrant_db=Qdrant_Store()
+    try:
+        preview=qdrant_db.preview_collection(collection_name=collection_name ,limit=limit)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"preview Collection Faild {e}")
+    return preview
 
 @doc_router.get(path="/preview/Source")
-def preview_source(collection_name:str,source_name:str):
-    pass
-
-@doc_router.post(path="/preview/Aprove_Source")
-def Preview_Approve_Source(collection_name:str,source_name:str):
-    pass
-
-@doc_router.post(path="/preview/Aprove_page")
-def Preview_Approve_page(collection_name:str,source_name:str):
-    pass
+def preview_source(collection_name:str,source_name:str ,limit:int=20 ):
+    qdrant_db=Qdrant_Store()
+    try:
+        preview=qdrant_db.preview_source(collection_name=collection_name ,source_basename=source_name,limit=limit)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"preview Source Faild {e}")
+    return preview

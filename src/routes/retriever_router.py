@@ -18,7 +18,7 @@ class retrieval:
             model_kwargs={"device": "cuda"}  
         )
         self.qdrant_vs = QdrantVectorStore.from_existing_collection(
-            collection_name=" ",
+            collection_name="base",
             embedding=self.embedder,
             url="http://localhost:6333",                 
             prefer_grpc=False,
