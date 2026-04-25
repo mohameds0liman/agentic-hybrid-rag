@@ -7,6 +7,7 @@ import shutil
 import tempfile
 import logging
 from dotenv import load_dotenv
+
 load_dotenv()
 
 logger = logging.getLogger("doc_processor")
@@ -85,10 +86,10 @@ class Loading_document:
 
 
     def to_clean_chunks(self,doc_chunks: list[Document]) :
-    
+
         self.doc_chunks = []
         for d in doc_chunks:
-            
+
             chunk_id = uuid.uuid4().int >> 100
 
             source=d.metadata.get("source")
@@ -96,13 +97,13 @@ class Loading_document:
             heading=d.metadata.get("dl_meta")["headings"]
 
             page_range=len(d.metadata.get("dl_meta")["doc_items"])   # Get Last page representing the Chunk
-            start_page_no=d.metadata.get("dl_meta")["doc_items"][0]["prov"][0]["page_no"]  # get the start page 
-            end_page_no=d.metadata.get("dl_meta")["doc_items"][page_range-1]["prov"][0]["page_no"] #Get the last page number 
-            
+            start_page_no=d.metadata.get("dl_meta")["doc_items"][0]["prov"][0]["page_no"]  # get the start page
+            end_page_no=d.metadata.get("dl_meta")["doc_items"][page_range-1]["prov"][0]["page_no"] #Get the last page number
+
             clean_payload = {
             "chunk_id": chunk_id,
             "source": source,
-            "source_basename":source_basename, 
+            "source_basename":source_basename,
             "heading": heading,
             "start_page": start_page_no,
             "end_page":end_page_no,
@@ -110,3 +111,29 @@ class Loading_document:
             }
             self.doc_chunks.append({"id":chunk_id , "page_content":d.page_content, "payload":clean_payload})
         return self.doc_chunks
+
+    def prepare_graph_upsert_payload(self, cleaned_chunks: list[dict], max_chars: int = 4000):
+        graph_records = []
+        for row in cleaned_chunks:
+            payload = row.get("payload", {})
+            page_content = (row.get("page_content") or payload.get("page_content") or "").strip()
+            if not page_content:
+                continue
+
+            graph_records.append(
+                {
+                    "chunk_id": row.get("id") or payload.get("chunk_id"),
+                    "page_content": page_content[:max_chars],
+                    "payload": {
+                        "chunk_id": row.get("id") or payload.get("chunk_id"),
+                        "source": payload.get("source"),
+                        "source_basename": payload.get("source_basename"),
+                        "page_content": page_content[:max_chars],
+                    },
+                }
+            )
+        return graph_records
+
+    # Alias to match naming requests around ingestion/upsertion flow.
+    def graph_ingestion_upsert_payload(self, cleaned_chunks: list[dict], max_chars: int = 4000):
+        return self.prepare_graph_upsert_payload(cleaned_chunks=cleaned_chunks, max_chars=max_chars)

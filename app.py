@@ -16,7 +16,13 @@ from src.API.retrieval import retriver_router
 
 def creat_app() ->FastAPI:
 
-    app=FastAPI(title="SSA" , version='1.0.0')
+    app = FastAPI(
+        title="SSA",
+        version="1.0.0",
+        swagger_js_url="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui-bundle.js",
+        swagger_css_url="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui.css",
+    )
+
 
     app.include_router(router=doc_router , prefix="/Data_Store")
     app.include_router(router=retriver_router , prefix="/Querying")

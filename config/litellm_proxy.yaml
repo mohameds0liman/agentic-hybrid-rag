@@ -36,6 +36,13 @@ model_list:
       api_key: "os.environ/GROQ_API_KEY"
       rpm: 20
 
+  - model_name: graph-model
+    litellm_params:
+      # Replace with any larger-context option you actually have
+      model: ollama/llama3.1:8b
+      api_base: http://localhost:11434
+      rpm: 10000
+
   ## Embedding model for Caching and semantic search in redis cach
   - model_name: nomic-embedding
     litellm_params:
@@ -79,6 +86,13 @@ litellm_settings:
   failure_callback: ["langfuse_otel"]
   redact_user_api_key_info: true
 
+  ##
+  # default_key_generate_params:  #config as defaults for generated keys:  or 
+  # upperbound_key_generate_params: # config as upper bounds (cap what clients are allowed to request):
+  max_parallel_requests: 20
+  # tpm_limit: 200000  ## tpm_limit = tokens per minute allowed. It limits throughput by token volume
+  # rpm_limit: 60      ## request per minute 
+  ##
   # Optional: turn off prompt/response body logging if you need privacy
   # turn_off_message_logging: true
 
@@ -94,7 +108,6 @@ litellm_settings:
     redis_semantic_cache_embedding_model: "ollama/nomic-embed-text-v2-moe:latest"
     # Optional: custom index name
     # redis_semantic_cache_index_name: "litellm_semantic_cache_index"
-
 # Server/general (auth keys, etc.)
 general_settings:
   # master_key: "master_key_test"   # enable if you want proxy auth
@@ -119,3 +132,6 @@ environment_variables:
 
   # Redis connection URL (duplicate here if you prefer env-style injection)
   #REDIS_URL: "redis://localhost:6379"
+
+
+
