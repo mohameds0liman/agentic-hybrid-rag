@@ -19,7 +19,7 @@ class retrieval:
         self.reranker = HFClassificationReranker()
         self.qdrant_client = QdrantClient(url=qdrant_url, prefer_grpc=False)
 
-    def retrieve_chunks(self, query: str, top_k: int = 5, collection_name: str = "base"):
+    def retrieve_chunks(self, query: str, top_k: int = 10, collection_name: str = "base"):
         # Vector retrieval path (Qdrant) stays unchanged.
         if not self.qdrant_client.collection_exists(collection_name):
             raise HTTPException(
@@ -47,9 +47,10 @@ class retrieval:
                 docs.append(Document(page_content=text, metadata=payload))
 
         ranked_docs = self.reranker.rerank(query=query, docs=docs, top_n=top_rank)
-        return "\n\n\n".join(doc.page_content for doc in ranked_docs)
+        return ranked_docs
+        #"\n\n\n".join(doc.page_content for doc in ranked_docs)
 
     async def search_graphiti(self, query: str, graph_name: str = "base", top_k: int = 10):
-        # Single graph retrieval path: API -> router -> Neo4j_Store.search_graphiti.
         graph_store = Neo4j_Store()
+        graph_store.search_graphiti
         return await graph_store.search_graphiti(query=query, top_k=top_k, graph_name=graph_name)

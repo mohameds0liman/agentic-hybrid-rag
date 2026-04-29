@@ -23,7 +23,7 @@ class long_term_memory:
 
 
 
-    def Chroma_Memory(self , memory_key:str="history" , input_key:str="input") -> VectorStoreRetrieverMemory :
+    def Chroma_Memory(self , memory_key:str="history" , input_key:str="question") -> VectorStoreRetrieverMemory :
         vector_memory = VectorStoreRetrieverMemory(
             retriever=self.retriever,
             memory_key=memory_key,   # the key inject into prompts

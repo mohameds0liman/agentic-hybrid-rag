@@ -2,19 +2,20 @@ model_list:
   # LB For chat-primary First
   - model_name: chat-primary
     litellm_params:
-      model: ollama/ministral-3:14b-cloud
+      model: ollama_chat/gemma4:31b-cloud
       api_base: http://localhost:11434
       rpm: 20
   - model_name: chat-primary
     litellm_params:
-      model: ollama/mistralai/mistral-small-3.1-24b-instruct:free
+      model: ollama_chat/kimi-k2-thinking:cloud
       api_base: http://localhost:11434
       rpm: 20
   - model_name: chat-primary
     litellm_params:
-      model: ollama/mistralai/mistral-small-3.1-24b-instruct:free
+      model: ollama_chat/gpt-oss:120b-cloud
       api_base: http://localhost:11434
       rpm: 20
+################################################
 
 
   # Safer models as fallback For The LB Models if they all Fail
@@ -26,7 +27,8 @@ model_list:
       api_key: "os.environ/OPENROUTER_API_KEY"
       rpm: 20
 
-
+########## Long Context ###########################################################
+  
   # Larger-context backup as fallback models
   - model_name: chat-long
     litellm_params:
@@ -35,6 +37,15 @@ model_list:
       api_base: https://api.groq.com/openai/v1
       api_key: "os.environ/GROQ_API_KEY"
       rpm: 20
+
+  - model_name: chat-long
+    litellm_params:
+      # Replace with any larger-context option you actually have
+      model: ollama/llama3.1:8b
+      api_base: http://localhost:11434
+      rpm: 20
+ ########## Graph Model ###########################################################
+
 
   - model_name: graph-model
     litellm_params:
@@ -96,19 +107,41 @@ litellm_settings:
   # Optional: turn off prompt/response body logging if you need privacy
   # turn_off_message_logging: true
 
-  # CACHING (Redis Semantic)
-  # Requires Redis Stack (RediSearch) + python package `redisvl`
-  cache: true
-  cache_params:
-    type: "redis-semantic"
-    redis_url: "os.environ/REDIS_URL"
-    ttl: 3600
-    similarity_threshold: 0.85
-    # Use Ollama embeddings (same provider style as your model list)
-    redis_semantic_cache_embedding_model: "ollama/nomic-embed-text-v2-moe:latest"
-    # Optional: custom index name
-    # redis_semantic_cache_index_name: "litellm_semantic_cache_index"
-# Server/general (auth keys, etc.)
+#   # CACHING (Redis Semantic)
+#   # Requires Redis Stack (RediSearch) + python package `redisvl`
+#   cache: true
+#   cache_params:
+#     cache_namespace: "v2-question-only"  # explicit cache versioning  Prevents poisoned cache reuse.
+#     semantic_cache_keys:    ## this one only embedd the question to compare with question not embedd the whole question and answer
+#       - messages[?role=='user'].content
+
+#     type: "redis-semantic"
+#     redis_url: "os.environ/REDIS_URL"
+#     ttl: 3600
+#     similarity_threshold: 0.70
+#     # Use Ollama embeddings (same provider style as your model list)
+#     redis_semantic_cache_embedding_model: "ollama/nomic-embed-text:latest"
+#     # Optional: custom index name
+#     # redis_semantic_cache_index_name: "litellm_semantic_cache_index"
+# # Server/general (auth keys, etc.)
+### Base Redis Cache
+
+
+cache: true
+cache_params:
+  type: "redis"                 # ✅ EXACT cache (NO semantic)
+  redis_url: "os.environ/REDIS_URL"
+  ttl: 3600                     # 1 hour
+  namespace: "litellm:exact:v1" # isolate cache version
+
+# # ----------------
+# # REDIS SETTINGS
+# # ----------------
+# redis:
+#   host: localhost
+#   port: 6379
+#   db: 0
+
 general_settings:
   # master_key: "master_key_test"   # enable if you want proxy auth
   # enable_streaming: true       # enables server-side streaming for responses

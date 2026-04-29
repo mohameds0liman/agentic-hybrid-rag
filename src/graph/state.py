@@ -1,0 +1,41 @@
+from pydantic import BaseModel , Field
+from typing import TypedDict , Annotated ,Sequence , Literal
+from langgraph.graph.message import BaseMessage ,add_messages
+
+
+
+
+
+
+
+class ChatState(TypedDict): #, total=False):
+    messages:Annotated[Sequence[BaseMessage],add_messages]
+    question:str
+    multi_question:list[str]
+    intent:str
+    answer:str
+    flag:str
+
+
+
+
+class RouteQuery(BaseModel):
+    """Routing decision output."""
+
+    route: Literal["Knowledge_Base", "General_Conversation"] = Field(
+        ...,
+        description="Select Knowledge_Base if the retrieved context helps answer the question; otherwise select General_Conversation."
+    )
+
+class RouteFlag(BaseModel):
+    """
+    Binary decision output.
+    """
+
+    flag: Literal["yes", "no"] = Field(
+        ...,
+        description=(
+            "Answer with 'yes' or 'no' based on the evaluation of the input. "
+            "Choose 'yes' if the condition is met, otherwise choose 'no'."
+        ),
+    )

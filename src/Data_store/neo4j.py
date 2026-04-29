@@ -11,7 +11,7 @@ from graphiti_core.cross_encoder.openai_reranker_client import OpenAIRerankerCli
 from graphiti_core.embedder.openai import OpenAIEmbedder, OpenAIEmbedderConfig
 from graphiti_core.llm_client.config import LLMConfig
 from graphiti_core.llm_client.openai_generic_client import OpenAIGenericClient
-from graphiti_core.nodes import EpisodeType
+from graphiti_core.nodes import EpisodeType ,EpisodicNode
 from graphiti_core.utils.maintenance.graph_data_operations import clear_data
 
 load_dotenv()
@@ -73,9 +73,13 @@ class Neo4j_Store:
             for i, record in enumerate(graph_records):
                 payload = record.get("payload", {})
                 chunk_id = record.get("chunk_id") or payload.get("chunk_id")
-                page_content = (record.get("page_content") or payload.get("page_content") or "").strip()
-                if not page_content:
+
+                page_content = record.get("page_content")
+                if page_content is None:
+                    page_content = payload.get("page_content")
+                if page_content is None:
                     continue
+
 
                 source = payload.get("source") or ""
                 source_basename = payload.get("source_basename") or ""
@@ -133,7 +137,7 @@ class Neo4j_Store:
         except Exception as e:
             raise HTTPException(status_code=500, detail=f"Graph deletion failed: {e}")
 
-    async def search_graphiti(self, query: str, top_k: int = 10, graph_name: str = "base") -> List[Dict[str, Any]]:
+    async def search_graphiti(self, query: str, top_k: int = 10, graph_name: list[str] = "base") -> List[Dict[str, Any]]:
         try:
             if self.graphiti is None:
                 await self.init_graphiti()
@@ -145,24 +149,23 @@ class Neo4j_Store:
             )
 
             formatted = []
-            for r in results:
-                text = getattr(r, "fact", None) or getattr(r, "text", None) or getattr(r, "name", "")
-                meta = getattr(r, "attributes", None) or getattr(r, "meta", None) or {}
-                if not text:
-                    continue
+
+            for i, edge in enumerate(results, 1):
+                # formatted.append(f"{i}. [{edge.name}] {edge.fact}  | page={' || '.join((ep.content or '') for ep in await EpisodicNode.get_by_uuids(self.graphiti.driver, list(dict.fromkeys(edge.episodes or []))))}")
                 formatted.append(
                     {
-                        "id": str(getattr(r, "uuid", "")),
-                        "score": getattr(r, "score", None),
-                        "payload": {
-                            "page_content": text,
-                            "source": meta.get("source"),
-                            "source_basename": meta.get("source_basename") or meta.get("source_description"),
-                            "relation": getattr(r, "name", None),
-                            **meta,
-                        },
+                        "rank":i,
+                        "relation":edge.name,
+                        "fact":edge.fact,
+                        "page_content": [ep.content or "" for ep in await EpisodicNode.get_by_uuids(self.graphiti.driver, list(dict.fromkeys(edge.episodes or [])))]
                     }
                 )
+
+                # formatted.append(f"{i}. [{edge.name}] {edge.fact} | page={' || '.join((ep.content or '')[:500] for ep in await EpisodicNode.get_by_uuids(self.graphiti.driver, list(dict.fromkeys(edge.episodes or []))))}")
+
             return formatted
         except Exception as e:
             raise HTTPException(status_code=500, detail=f"Graph search_graphiti failed: {e}")
+
+
+

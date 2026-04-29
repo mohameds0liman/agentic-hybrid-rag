@@ -116,23 +116,26 @@ class Loading_document:
         graph_records = []
         for row in cleaned_chunks:
             payload = row.get("payload", {})
-            page_content = (row.get("page_content") or payload.get("page_content") or "").strip()
-            if not page_content:
+            page_content = row.get("page_content")
+            if page_content is None:
+                page_content = payload.get("page_content")
+            if page_content is None:
                 continue
 
             graph_records.append(
                 {
                     "chunk_id": row.get("id") or payload.get("chunk_id"),
-                    "page_content": page_content[:max_chars],
+                    "page_content": page_content,
                     "payload": {
                         "chunk_id": row.get("id") or payload.get("chunk_id"),
                         "source": payload.get("source"),
                         "source_basename": payload.get("source_basename"),
-                        "page_content": page_content[:max_chars],
+                        "page_content": page_content,
                     },
                 }
             )
         return graph_records
+
 
     # Alias to match naming requests around ingestion/upsertion flow.
     def graph_ingestion_upsert_payload(self, cleaned_chunks: list[dict], max_chars: int = 4000):

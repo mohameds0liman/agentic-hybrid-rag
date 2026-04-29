@@ -21,7 +21,7 @@ class memory_process:
         payload{"input":"user Input" , "answer":"Ai Answer"}
         save the Human input and Ai output through all memories
         """                         
-        input=payload["input"]
+        input=payload["question"]
         answer=payload["answer"]
 
         for m in self.memories:
