@@ -1,6 +1,7 @@
 # Python cache and virtual environments
 __pycache__/
 *.pyc
+*.ipynb
 env/
 .venv/
 
