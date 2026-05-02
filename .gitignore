@@ -2,10 +2,27 @@
 __pycache__/
 *.pyc
 env/
+.venv/
 
 
 # Data folders (cache/outputs)
 Data/
 Notebooks/
+examples/
+chroma_memory/
+*.sqlite3
+*.db
+.cache/
+tmp/
+temp/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+src/graph/example/
+src/graph/nodes/
+src/skills/
+src/utils/
+src/vision_audio/
 # API keys and secrets
 .env

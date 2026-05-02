@@ -18,7 +18,7 @@ class memory_process:
         self.memories=[window_memory,summary_memory,Chroma_Memory]
     def save_memory(self ,payload:dict):
         """
-        payload{"input":"user Input" , "answer":"Ai Answer"}
+        payload{"question":"user Input" , "answer":"Ai Answer"}
         save the Human input and Ai output through all memories
         """                         
         input=payload["question"]
@@ -30,7 +30,7 @@ class memory_process:
 
 
     def load_memory(self ,inputs:dict):
-        history=inputs
+        history=inputs.copy()
         for m in self.memories:
             history.update(m.load_memory_variables(inputs))
         return history

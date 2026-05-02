@@ -53,3 +53,7 @@ class Prompts:
             template=self.prompt_config["Agent_Template"]["Route_Model"]["Route_Model_Template"],
             input_variables=self.prompt_config["Agent_Template"]["Route_Model"]["input_variables"])
             
+    def Answer_Grade_Model(self):
+        return PromptTemplate(
+            template=self.prompt_config["Agent_Template"]["Answer_Grade_Model"]["Answer_Grade_Template"],
+            input_variables=self.prompt_config["Agent_Template"]["Answer_Grade_Model"]["input_variables"])

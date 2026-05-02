@@ -49,17 +49,10 @@ model_list:
 
   - model_name: graph-model
     litellm_params:
-      # Replace with any larger-context option you actually have
       model: ollama/llama3.1:8b
       api_base: http://localhost:11434
       rpm: 10000
 
-  ## Embedding model for Caching and semantic search in redis cach
-  - model_name: nomic-embedding
-    litellm_params:
-      model: "ollama/nomic-embed-text-v2-moe:latest"
-      api_base: http://localhost:11434
-      rpm: 20
 
 # ROUTER strategy
 router_settings:
@@ -70,8 +63,7 @@ router_settings:
   cooldown_time: 5                 # seconds
   max_fallbacks: 2
 
-  # FALLBACKS: ordered + error-specific
-  # Default fallbacks (catch-all after retries)
+  # FALLBACKS:
   default_fallbacks: ["chat-safe", "chat-long"]
 
   # Fallback if content policy violations occur
@@ -85,10 +77,7 @@ router_settings:
 
 
 
-# LB tries all deployments under the alias (retries, timeouts, cooldowns) -> if still failing:
-#    if ContentPolicyViolation -> use content_policy_fallbacks for that alias (if defined)
-#    elif ContextWindowExceeded -> use context_window_fallbacks for that alias (if defined)
-#    else -> use default_fallbacks
+
 
 litellm_settings:
   # Langfuse Montoring 
@@ -97,74 +86,33 @@ litellm_settings:
   failure_callback: ["langfuse_otel"]
   redact_user_api_key_info: true
 
-  ##
-  # default_key_generate_params:  #config as defaults for generated keys:  or 
-  # upperbound_key_generate_params: # config as upper bounds (cap what clients are allowed to request):
+  
   max_parallel_requests: 20
-  # tpm_limit: 200000  ## tpm_limit = tokens per minute allowed. It limits throughput by token volume
-  # rpm_limit: 60      ## request per minute 
-  ##
-  # Optional: turn off prompt/response body logging if you need privacy
-  # turn_off_message_logging: true
-
-#   # CACHING (Redis Semantic)
-#   # Requires Redis Stack (RediSearch) + python package `redisvl`
-#   cache: true
-#   cache_params:
-#     cache_namespace: "v2-question-only"  # explicit cache versioning  Prevents poisoned cache reuse.
-#     semantic_cache_keys:    ## this one only embedd the question to compare with question not embedd the whole question and answer
-#       - messages[?role=='user'].content
-
-#     type: "redis-semantic"
-#     redis_url: "os.environ/REDIS_URL"
-#     ttl: 3600
-#     similarity_threshold: 0.70
-#     # Use Ollama embeddings (same provider style as your model list)
-#     redis_semantic_cache_embedding_model: "ollama/nomic-embed-text:latest"
-#     # Optional: custom index name
-#     # redis_semantic_cache_index_name: "litellm_semantic_cache_index"
-# # Server/general (auth keys, etc.)
-### Base Redis Cache
 
 
 cache: true
 cache_params:
-  type: "redis"                 # ✅ EXACT cache (NO semantic)
+  type: "redis"                 
   redis_url: "os.environ/REDIS_URL"
   ttl: 3600                     # 1 hour
   namespace: "litellm:exact:v1" # isolate cache version
 
-# # ----------------
-# # REDIS SETTINGS
-# # ----------------
-# redis:
-#   host: localhost
-#   port: 6379
-#   db: 0
+
 
 general_settings:
-  # master_key: "master_key_test"   # enable if you want proxy auth
-  # enable_streaming: true       # enables server-side streaming for responses
-  # telemetry: true              # enables LiteLLM built-in telemetry/logging flags (optional)
+ 
 
-# (Optional) centralize env values here (non-secrets). Secrets should stay in real env vars.
+
 environment_variables:
-  # LANGFUSE_PUBLIC_KEY, LANGFUSE_SECRET_KEY must be set in your .env/os env
-  # Example:
-  # LANGFUSE_BASE_URL: "https://us.cloud.langfuse.com"   # or EU: https://cloud.langfuse.com
-
-  #  LOCAL SERVICE URLS
-  # Self-hosted Langfuse default (change if you run on a different host/port)
+ 
   LANGFUSE_HOST: "os.environ/LANGFUSE_HOST"
   LANGFUSE_PUBLIC_KEY: "os.environ/LANGFUSE_PUBLIC_KEY"
   LANGFUSE_SECRET_KEY: "os.environ/LANGFUSE_SECRET_KEY"
 
-  # If you also call local Ollama deployments elsewhere in your config,
-  # this is the default Ollama base (no /v1). Keep for reference:
+  
   OLLAMA_BASE_URL: "http://localhost:11434"
 
-  # Redis connection URL (duplicate here if you prefer env-style injection)
-  #REDIS_URL: "redis://localhost:6379"
+  
 
 
 

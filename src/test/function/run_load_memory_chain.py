@@ -19,7 +19,7 @@ def main():
     chain = chain_builder.load_memory_chain()
 
     sample_input = {
-        "input": "Hello, please remember that I like Python and FastAPI.",
+        "question": "Hello, please remember that I like Python and FastAPI.",
     }
     output = chain.invoke(sample_input)
 

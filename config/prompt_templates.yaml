@@ -62,7 +62,34 @@ Agent_Template:
     input_variables:
       ["question","history"]
 #######################
+  Answer_Grade_Model:
+    Answer_Grade_Template: >
+      You are a question answer alignment assistant.
 
+      Your task is to determine whether the AI answer
+      correctly and sufficiently answers the given question.
+
+      Question:
+      {question}
+
+      AI Answer:
+      {answer}
+
+      Instructions:
+      - Check if the answer directly addresses the question.
+      - Verify relevance to what was asked.
+      - Do not reward partial, vague, or off-topic answers.
+      - Do not assume missing intent or context.
+      - Be strict and factual.
+      - Output only one of the following:
+        "yes" -> AI answer answers the question
+        or
+        "no"  -> AI answer does not answer the question
+
+    input_variables:
+      ["question", "answer"]
+
+#######################    
   Hallu_Model:
     Hallu_Agent_Template: >
       You are a hallucination detection assistant.

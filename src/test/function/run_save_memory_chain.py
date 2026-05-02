@@ -16,18 +16,23 @@ def main():
     sys.stdout.reconfigure(encoding="utf-8")
 
     chain_builder = Chain()
-    chain = chain_builder.save_memory_chain(
-        answer="Noted. I will remember that you like Python and FastAPI."
+    # chain = chain_builder.save_memory_chain(
+    #     answer="Noted. I will remember that you like Python and FastAPI."
+    # )
+
+    test_output=chain_builder.save_memory_from_state(
+        "Please remember this: I like Python and FastAPI.",    # String
+        "Noted. I will remember that you like Python and FastAPI."                # String
     )
 
-    sample_input = {
-        "question": "Please remember this: I like Python and FastAPI.",
-    }
-    output = chain.invoke(sample_input)
+    # sample_input = {
+    #     "question": "Please remember this: I like Python and FastAPI.",
+    # }
+    # output = chain.invoke(sample_input)
 
     # Expected output shape:
     # - str: exactly the same answer passed to save_memory_chain(...).
-    print(output)
+    print(test_output)
 
 
 if __name__ == "__main__":

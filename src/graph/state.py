@@ -12,17 +12,22 @@ class ChatState(TypedDict): #, total=False):
     messages:Annotated[Sequence[BaseMessage],add_messages]
     question:str
     multi_question:list[str]
+    context:str
+    history:str
+    answer:str
     intent:str
     answer:str
     flag:str
-
+    top_k:int=10
+    top_rank:int=3
+    init_retrieve:bool=True
 
 
 
 class RouteQuery(BaseModel):
     """Routing decision output."""
 
-    route: Literal["Knowledge_Base", "General_Conversation"] = Field(
+    intent: Literal["Knowledge_Base", "General_Conversation"] = Field(
         ...,
         description="Select Knowledge_Base if the retrieved context helps answer the question; otherwise select General_Conversation."
     )

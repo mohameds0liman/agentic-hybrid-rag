@@ -69,6 +69,7 @@ class Chain:
         self.init_doc_grade_prompt=prompt_template.init_Doc_Grade_Model()
         self.doc_grade_prompt=prompt_template.Doc_Grade_Prompt()
         self.route_model_prompt=prompt_template.Route_Model_Prompt()
+        self.answer_grade_prompt=prompt_template.Answer_Grade_Model()
 
         ###############################
         #Initial Load For the Memory
@@ -83,10 +84,17 @@ class Chain:
     def save_memory_chain(self , answer:str):
         saver=RunnableLambda(self.memory.save_memory)
         save_history = (
-            RunnablePassthrough.assign(answer=answer)
+            RunnablePassthrough.assign(answer=RunnableLambda(lambda x: answer))
             | saver
         )
         return save_history      
+
+    def save_memory_from_state(self, question: str, answer: str):
+        """For graph nodes - answer is a plain string"""
+        payload = {"question": question, "answer": answer}
+        return self.memory.save_memory(payload)
+
+
 
     def answer_model(self,llm):
         answer_model_chain = (
@@ -145,6 +153,17 @@ class Chain:
         # | RunnableLambda(lambda x: Chain.parse_structured_text(x, RouteFlag))    # yes/no chains 
         )
         return hallu_grade_chain
+    def answer_grade(self,llm):
+
+        answer_grade_chain = (
+        {
+            "question": itemgetter("question"),  
+            "answer": itemgetter("answer"),
+        }
+        | self.answer_grade_prompt 
+        | llm
+        )
+        return answer_grade_chain
 
 
     def  init_doc_grade(self,llm):
