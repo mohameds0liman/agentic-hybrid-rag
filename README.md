@@ -1,3 +1,4 @@
+# **AGYRA**
 # End-to-End Agentic Knowledge System for RAG, Graph Search, Memory, and Tool-Driven Reasoning
 
 ## Overview
